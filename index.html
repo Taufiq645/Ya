@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WEB CODING TAUFIQ</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    overflow: hidden;
+    font-family: 'Share Tech Mono', monospace;
+    height: 100vh;
+    width: 100vw;
+    color: #00ff41;
+  }
+
+  /* VIDEO - kamera belakang, tidak perlu mirror */
+  #video {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    opacity: 0.35;
+    z-index: 0;
+  }
+
+  /* Matrix rain */
+  #matrixCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    z-index: 1;
+    opacity: 0.7;
+  }
+
+  /* Hand overlay canvas */
+  #handCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 2;
+  }
+
+  /* Floating code particles */
+  #particleCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  /* Title */
+  #title {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 10;
+    text-align: center;
+    padding: 18px 0 10px;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.85), transparent);
+  }
+
+  #title h1 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1.2rem, 4vw, 2.4rem);
+    font-weight: 900;
+    letter-spacing: 0.18em;
+    color: #00ff41;
+    text-shadow:
+      0 0 10px #00ff41,
+      0 0 30px #00ff41,
+      0 0 60px #00ff41;
+    animation: flicker 3s infinite;
+  }
+
+  #title .sub {
+    font-size: clamp(0.55rem, 2vw, 0.85rem);
+    color: #00cc33;
+    letter-spacing: 0.3em;
+    margin-top: 4px;
+    opacity: 0.8;
+  }
+
+  @keyframes flicker {
+    0%,95%,100% { opacity: 1; }
+    96% { opacity: 0.4; }
+    97% { opacity: 1; }
+    98% { opacity: 0.2; }
+  }
+
+  /* Status bar */
+  #status {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    font-size: 0.75rem;
+    color: #00ff41;
+    text-shadow: 0 0 8px #00ff41;
+    letter-spacing: 0.2em;
+    text-align: center;
+    opacity: 0.8;
+  }
+
+  /* Finger tip glow */
+  .finger-glow {
+    position: fixed;
+    z-index: 5;
+    pointer-events: none;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,255,65,0.6) 0%, transparent 70%);
+    animation: pulse 0.4s ease-out;
+  }
+
+  @keyframes pulse {
+    0% { transform: scale(0); opacity: 1; }
+    100% { transform: scale(1); opacity: 0; }
+  }
+
+  /* Code spawn text */
+  .code-spawn {
+    position: fixed;
+    z-index: 6;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(0.6rem, 1.5vw, 0.9rem);
+    color: #00ff41;
+    text-shadow: 0 0 8px #00ff41, 0 0 16px #00ff41;
+    pointer-events: none;
+    white-space: nowrap;
+    animation: spawnFly 2s ease-out forwards;
+  }
+
+  @keyframes spawnFly {
+    0%   { opacity: 1; transform: translateY(0) scale(1); }
+    60%  { opacity: 0.9; }
+    100% { opacity: 0; transform: translateY(-80px) scale(0.7); }
+  }
+
+  /* Scan line overlay */
+  #scanline {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 9;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+  }
+
+  /* Permission overlay */
+  #permOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(0,0,0,0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+  }
+
+  #permOverlay h2 {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(1rem, 3vw, 1.8rem);
+    color: #00ff41;
+    text-shadow: 0 0 20px #00ff41;
+    text-align: center;
+    letter-spacing: 0.15em;
+  }
+
+  #permOverlay p {
+    color: #00cc33;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    opacity: 0.8;
+    text-align: center;
+  }
+
+  #startBtn {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    padding: 14px 40px;
+    background: transparent;
+    border: 2px solid #00ff41;
+    color: #00ff41;
+    cursor: pointer;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+    box-shadow: 0 0 20px rgba(0,255,65,0.3);
+  }
+
+  #startBtn:hover {
+    background: rgba(0,255,65,0.1);
+    box-shadow: 0 0 40px rgba(0,255,65,0.6);
+    transform: scale(1.04);
+  }
+
+  #startBtn::before {
+    content: '';
+    position: absolute;
+    top: -100%; left: -100%;
+    width: 300%; height: 300%;
+    background: linear-gradient(45deg, transparent 30%, rgba(0,255,65,0.15) 50%, transparent 70%);
+    transition: all 0.5s;
+  }
+
+  #startBtn:hover::before {
+    top: -50%; left: -50%;
+  }
+
+  /* Loading dots */
+  #loadingDots {
+    display: none;
+    color: #00ff41;
+    font-size: 0.9rem;
+    letter-spacing: 0.2em;
+  }
+
+  /* Hand detected badge */
+  #handBadge {
+    position: fixed;
+    top: 85px;
+    right: 20px;
+    z-index: 10;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    color: #000;
+    background: #00ff41;
+    padding: 4px 12px;
+    border-radius: 2px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  #handBadge.visible { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- Permission overlay -->
+<div id="permOverlay">
+  <h2>⬡ WEB CODING TAUFIQ ⬡</h2>
+  <p>AKTIFKAN KAMERA UNTUK MEMULAI</p>
+  <button id="startBtn" onclick="startCamera()">▶ AKTIFKAN KAMERA</button>
+  <div id="loadingDots">LOADING MEDIAPIPE<span id="dots">...</span></div>
+  <p style="font-size:0.7rem;opacity:0.5;margin-top:10px;">Gerakkan tangan di depan kamera</p>
+</div>
+
+<!-- Video feed -->
+<video id="video" autoplay playsinline muted></video>
+
+<!-- Canvases -->
+<canvas id="matrixCanvas"></canvas>
+<canvas id="handCanvas"></canvas>
+<canvas id="particleCanvas"></canvas>
+
+<!-- Scanline -->
+<div id="scanline"></div>
+
+<!-- Title -->
+<div id="title">
+  <h1>⬡ WEB CODING TAUFIQ ⬡</h1>
+  <div class="sub">TAUFIQ MODDER PRO · MATRIX HAND INTERFACE</div>
+</div>
+
+<!-- Hand badge -->
+<div id="handBadge" id="handBadge">✋ HAND DETECTED</div>
+
+<!-- Status -->
+<div id="status" id="statusEl">INITIALIZING...</div>
+
+<!-- MediaPipe -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+<script>
+// ── MATRIX RAIN ──────────────────────────────────────────────
+const matrixCanvas = document.getElementById('matrixCanvas');
+const mCtx = matrixCanvas.getContext('2d');
+
+const codeChars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノ{}[]<>()#define int void return if else while for printf include class public private function';
+
+function resizeMatrix() {
+  matrixCanvas.width = window.innerWidth;
+  matrixCanvas.height = window.innerHeight;
+}
+resizeMatrix();
+window.addEventListener('resize', resizeMatrix);
+
+const cols = Math.floor(window.innerWidth / 16);
+const drops = Array(cols).fill(1);
+const charArr = codeChars.split('');
+
+function drawMatrix() {
+  mCtx.fillStyle = 'rgba(0,0,0,0.05)';
+  mCtx.fillRect(0, 0, matrixCanvas.width, matrixCanvas.height);
+  mCtx.font = '14px Share Tech Mono';
+
+  for (let i = 0; i < drops.length; i++) {
+    const char = charArr[Math.floor(Math.random() * charArr.length)];
+    const x = i * 16;
+    const y = drops[i] * 16;
+
+    // Head is bright
+    if (drops[i] * 16 < 30) {
+      mCtx.fillStyle = '#ffffff';
+    } else {
+      const alpha = Math.random() * 0.5 + 0.3;
+      mCtx.fillStyle = `rgba(0,255,65,${alpha})`;
+    }
+
+    mCtx.fillText(char, x, y);
+
+    if (y > matrixCanvas.height && Math.random() > 0.975) {
+      drops[i] = 0;
+    }
+    drops[i]++;
+  }
+}
+
+setInterval(drawMatrix, 40);
+
+// ── PARTICLE CANVAS ──────────────────────────────────────────
+const pCanvas = document.getElementById('particleCanvas');
+const pCtx = pCanvas.getContext('2d');
+pCanvas.width = window.innerWidth;
+pCanvas.height = window.innerHeight;
+window.addEventListener('resize', () => {
+  pCanvas.width = window.innerWidth;
+  pCanvas.height = window.innerHeight;
+});
+
+let particles = [];
+const codeSnippets = [
+  'int main()', 'void hack()', '#include<stdio.h>', 'return 0;',
+  'while(1){', 'printf("TAUFIQ")', 'for(i=0;i<∞;i++)', 'class Modder{',
+  'ARM64 asm', 'IL2CPP dump', 'KittyMemory', 'And64Hook',
+  '0x7F4A2B1C', 'MOV X0, X1', 'BL 0x4A2F', 'LDR X8,[X0]',
+  'ImGui::Begin', 'mod_menu()', 'bypass()', 'TAUFIQ MODDER PRO',
+  'NOP patch', 'offset+0x48', 'libil2cpp.so', 'getBase()',
+];
+
+function spawnParticle(x, y) {
+  const text = codeSnippets[Math.floor(Math.random() * codeSnippets.length)];
+  particles.push({
+    x, y,
+    vx: (Math.random() - 0.5) * 3,
+    vy: -(Math.random() * 3 + 1),
+    alpha: 1,
+    text,
+    size: Math.random() * 4 + 10,
+    life: 1,
+  });
+}
+
+function updateParticles() {
+  pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+  particles = particles.filter(p => p.life > 0);
+  for (const p of particles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life -= 0.015;
+    p.alpha = p.life;
+    pCtx.globalAlpha = p.alpha;
+    pCtx.font = `${p.size}px Share Tech Mono`;
+    pCtx.fillStyle = '#00ff41';
+    pCtx.shadowBlur = 12;
+    pCtx.shadowColor = '#00ff41';
+    pCtx.fillText(p.text, p.x, p.y);
+  }
+  pCtx.globalAlpha = 1;
+  pCtx.shadowBlur = 0;
+  requestAnimationFrame(updateParticles);
+}
+updateParticles();
+
+// ── HAND TRACKING ─────────────────────────────────────────────
+const video = document.getElementById('video');
+const handCanvas = document.getElementById('handCanvas');
+const hCtx = handCanvas.getContext('2d');
+
+let lastFingerPos = [];
+let handDetected = false;
+let frameCount = 0;
+const handBadge = document.getElementById('handBadge');
+const statusEl = document.getElementById('statusEl');
+
+function resizeHandCanvas() {
+  handCanvas.width = window.innerWidth;
+  handCanvas.height = window.innerHeight;
+}
+resizeHandCanvas();
+window.addEventListener('resize', resizeHandCanvas);
+
+function onHandResults(results) {
+  hCtx.clearRect(0, 0, handCanvas.width, handCanvas.height);
+
+  if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+    handDetected = true;
+    handBadge.classList.add('visible');
+    statusEl.textContent = `✋ HAND DETECTED · ${results.multiHandLandmarks.length} TANGAN`;
+
+    for (const landmarks of results.multiHandLandmarks) {
+      // Draw connections
+      drawConnectors(hCtx, landmarks, HAND_CONNECTIONS, {
+        color: 'rgba(0,255,65,0.4)',
+        lineWidth: 2
+      });
+
+      // Draw landmark dots
+      for (let i = 0; i < landmarks.length; i++) {
+        const lm = landmarks[i];
+        const x = lm.x * handCanvas.width;
+        const y = lm.y * handCanvas.height;
+
+        // Fingertips glow more
+        const isTip = [4,8,12,16,20].includes(i);
+        hCtx.beginPath();
+        hCtx.arc(x, y, isTip ? 10 : 5, 0, Math.PI * 2);
+        hCtx.fillStyle = isTip ? 'rgba(0,255,65,0.9)' : 'rgba(0,200,50,0.6)';
+        hCtx.shadowBlur = isTip ? 25 : 10;
+        hCtx.shadowColor = '#00ff41';
+        hCtx.fill();
+        hCtx.shadowBlur = 0;
+      }
+
+      // Spawn code from fingertips
+      frameCount++;
+      if (frameCount % 6 === 0) {
+        const tips = [8, 12, 16, 20];
+        for (const tipIdx of tips) {
+          if (Math.random() > 0.5) {
+            const lm = landmarks[tipIdx];
+            // Koordinat sama persis dengan handCanvas (tidak di-flip)
+            const x = lm.x * pCanvas.width;
+            const y = lm.y * pCanvas.height;
+            spawnParticle(x, y);
+          }
+        }
+      }
+
+      // Index finger tip circle highlight
+      const idx = landmarks[8];
+      const ix = idx.x * handCanvas.width;
+      const iy = idx.y * handCanvas.height;
+      hCtx.beginPath();
+      hCtx.arc(ix, iy, 20, 0, Math.PI * 2);
+      hCtx.strokeStyle = `rgba(0,255,65,${0.4 + Math.sin(Date.now()*0.01)*0.3})`;
+      hCtx.lineWidth = 2;
+      hCtx.stroke();
+    }
+
+  } else {
+    handDetected = false;
+    handBadge.classList.remove('visible');
+    statusEl.textContent = '👁 ARAHKAN TANGAN KE KAMERA...';
+  }
+}
+
+// ── START CAMERA ──────────────────────────────────────────────
+async function startCamera() {
+  const btn = document.getElementById('startBtn');
+  const loadingDots = document.getElementById('loadingDots');
+
+  btn.style.display = 'none';
+  loadingDots.style.display = 'block';
+
+  // Animate dots
+  let dotCount = 0;
+  const dotAnim = setInterval(() => {
+    dotCount = (dotCount + 1) % 4;
+    document.getElementById('dots').textContent = '.'.repeat(dotCount) || '...';
+  }, 400);
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { exact: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    video.srcObject = stream;
+
+    const hands = new Hands({
+      locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
+    });
+
+    hands.setOptions({
+      maxNumHands: 2,
+      modelComplexity: 1,
+      minDetectionConfidence: 0.6,
+      minTrackingConfidence: 0.5
+    });
+
+    hands.onResults(onHandResults);
+
+    const camera = new Camera(video, {
+      onFrame: async () => {
+        await hands.send({ image: video });
+      },
+      width: 1280,
+      height: 720
+    });
+
+    await camera.start();
+
+    clearInterval(dotAnim);
+    document.getElementById('permOverlay').style.display = 'none';
+    statusEl.textContent = '👁 ARAHKAN TANGAN KE KAMERA...';
+
+  } catch (err) {
+    clearInterval(dotAnim);
+    loadingDots.style.display = 'none';
+    btn.style.display = 'block';
+    btn.textContent = '⚠ IZIN DITOLAK - COBA LAGI';
+    console.error(err);
+  }
+}
+</script>
+</body>
+</html>
